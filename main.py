@@ -135,7 +135,11 @@ def send_email(subject, body):
 # ---------- PUT IT ALL TOGETHER ----------
 def main():
     from pypdf import PdfReader
-    cv = "\n".join(page.extract_text() for page in PdfReader("cv.pdf").pages)
+    if os.path.exists("cv.pdf"):
+        cv = "\n".join(page.extract_text() or "" for page in PdfReader("cv.pdf").pages)
+    else:
+        with open("cv.txt", encoding="utf-8", errors="ignore") as f:
+            cv = f.read() 
     seen = load_seen()
 
     jobs = {}
