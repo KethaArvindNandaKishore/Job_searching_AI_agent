@@ -1,0 +1,43 @@
+name: Daily job digest
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Create cv.txt from secret
+        env:
+          CV_TEXT: ${{ secrets.CV_TEXT }}
+        run: printf '%s' "$CV_TEXT" > cv.txt
+
+      - name: Run the agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: python main.py
+
+      - name: Save memory of seen jobs
+        run: |
+          git config user.name "job-agent-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add seen_jobs.json
+          git commit -m "Daily run $(date +%F)" || echo "Nothing new"
+          git push
